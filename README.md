@@ -1,0 +1,34 @@
+# Rally — Tennis Scoreboard
+
+A mobile-only web app for judges to keep the score of a tennis match and share the result as an Instagram story.
+
+## Flow
+
+1. **New match** — enter a team name (optional) and one or two players per team. One player = singles, two = doubles. Pick the deuce rule: *Advantage* (win by two) or *Golden point*.
+2. **Scoreboard** — tap a team's half of the screen to give them the point (0 → 15 → 30 → 40 → game, with deuce / AD). The middle rail shows the match clock, who leads, an undo button and a finish button. The serving side is marked with a yellow ball and alternates each game. There are no sets; the judge ends the match with the flag button.
+3. **Result** — a 1080×1920 story is generated with players, game score and duration. By default it is a 7‑second **MP4 video** in which the header, teams, score (counting up), winner pill, stats and the site domain animate in; a static PNG is generated too. *Share to Instagram Story* opens the phone's share sheet (choose Instagram → Story) with the video once it is ready; *Share as image* sends the PNG. On browsers without file sharing the file is downloaded instead.
+
+### Story video
+
+The video is rendered entirely in the browser: every frame is drawn on a canvas by `drawStory(ctx, match, t)` in `src/share.ts`, encoded with the WebCodecs `VideoEncoder` (H.264, hardware-accelerated on phones) and muxed to MP4 by [mediabunny](https://mediabunny.dev). Rendering starts as soon as the result screen opens and shows a progress bar; it takes a few seconds on a phone. WebCodecs is available on Android Chrome 94+ and iOS/Safari 16.4+. Where it is missing or the encoder refuses the configuration, the app silently falls back to sharing the static image.
+
+Matches are saved in the browser (`localStorage`), so a refresh resumes the match in progress and the home screen lists recent results.
+
+## Layout
+
+The app is designed for phones in portrait and landscape. On a desktop browser it renders inside a phone-sized landscape frame.
+
+## Development
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # production build in dist/
+npm run preview  # serve the build
+```
+
+To test on a phone on the same Wi‑Fi run `npm run dev -- --host` and open the printed network URL. Note that `navigator.share` with files requires HTTPS or `localhost`, so for the Instagram share test use a tunnel (e.g. `npx localtunnel --port 5173`) or a deployed build.
+
+## Stack
+
+Vite + React + TypeScript, plain CSS with container queries (no UI library). Story image is drawn with the Canvas API in `src/share.ts`; scoring rules live in `src/scoring.ts`.
