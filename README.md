@@ -10,7 +10,7 @@ A mobile-only web app for judges to keep the score of a tennis match and share t
 
 ### Story video
 
-The video is rendered entirely in the browser: every frame is drawn on a canvas by `drawStory(ctx, match, t)` in `src/share.ts`, encoded with the WebCodecs `VideoEncoder` (H.264, hardware-accelerated on phones) and muxed to MP4 by [mediabunny](https://mediabunny.dev). Rendering starts as soon as the result screen opens and shows a progress bar; it takes a few seconds on a phone. WebCodecs is available on Android Chrome 94+ and iOS/Safari 16.4+. Where it is missing or the encoder refuses the configuration, the app silently falls back to sharing the static image.
+The video is rendered entirely in the browser: every frame is drawn on a canvas by `drawStory(ctx, match, t)` in `src/share.ts`, encoded with the WebCodecs `VideoEncoder` (H.264, hardware-accelerated on phones) and muxed to MP4 by [mediabunny](https://mediabunny.dev). Rendering starts as soon as the result screen opens and shows a progress bar; it takes a few seconds on a phone. WebCodecs is available on Android Chrome 94+ and iOS 16.4+ (any browser, since they all run on WebKit there). Where it is missing or the encoder refuses the configuration, the app silently falls back to sharing the static image.
 
 Matches are saved in the browser (`localStorage`), so a refresh resumes the match in progress and the home screen lists recent results.
 
@@ -20,7 +20,7 @@ Rally is a PWA (installable, works offline once loaded):
 
 - **Desktop (Chrome/Edge)** — click the install icon in the address bar, or use the "Install Rally" card on the Home screen.
 - **Android** — the Home screen shows an "Install Rally" card backed by the browser's native install prompt.
-- **iPhone/iPad (Safari)** — tap the Share icon, then "Add to Home Screen" (Safari never exposes an automatic install prompt, so the Home screen shows this instruction instead of a button).
+- **iPhone/iPad (any browser)** — tap the Share icon, then "Add to Home Screen". Apple requires every iOS browser to use WebKit, and this option comes from WebKit itself, so it works the same way in Chrome, Firefox or Edge as it does in Safari. No iOS browser exposes an automatic install prompt, so the Home screen shows this instruction instead of a button.
 
 Once installed it opens full-screen with no browser chrome, and a service worker (via `vite-plugin-pwa`) precaches the app shell so it keeps working with no signal, which matters courtside. New deploys are picked up automatically the next time the app is opened.
 

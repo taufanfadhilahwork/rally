@@ -13,17 +13,23 @@ function isStandalone(): boolean {
   return (navigator as Navigator & { standalone?: boolean }).standalone === true
 }
 
-function isIosSafari(): boolean {
+/**
+ * True on an iPhone/iPad/iPod in any browser, not just Safari. Apple requires every iOS
+ * browser (Chrome, Firefox, Edge included) to use WebKit, and "Add to Home Screen" in the
+ * Share sheet is a WebKit/OS-level feature rather than something each browser implements
+ * itself, so the same manual instructions apply everywhere on iOS.
+ */
+function isIos(): boolean {
   const ua = navigator.userAgent
-  const isIos = /iphone|ipad|ipod/i.test(ua)
-  const isSafari = /safari/i.test(ua) && !/crios|fxios|edgios/i.test(ua)
-  return isIos && isSafari
+  if (/iphone|ipad|ipod/i.test(ua)) return true
+  // iPadOS Safari's default UA reports as "Macintosh" since iOS 13; a touch-capable "Mac" is really an iPad.
+  return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1
 }
 
 export interface InstallState {
   /** Chrome/Edge/Android: a native prompt is ready to show. */
   canInstall: boolean
-  /** iOS Safari never fires beforeinstallprompt; show the manual "Add to Home Screen" hint instead. */
+  /** No iOS browser fires beforeinstallprompt; show the manual "Add to Home Screen" hint instead. */
   showIosHint: boolean
   /** Already running as an installed app, or the user dismissed the card. */
   hidden: boolean
@@ -71,7 +77,7 @@ export function useInstallPrompt(): InstallState {
 
   return {
     canInstall: deferred !== null,
-    showIosHint: deferred === null && isIosSafari(),
+    showIosHint: deferred === null && isIos(),
     hidden: standalone || dismissed,
     install,
     dismiss,
