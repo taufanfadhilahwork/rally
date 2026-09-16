@@ -1,6 +1,7 @@
 import type { Match } from '../types'
 import { durationMs, formatDate, formatDuration, teamLabel, winner } from '../scoring'
 import { Button, Icon, Wordmark } from '../components/ui'
+import { useInstallPrompt } from '../pwa'
 
 interface Props {
   ongoing: Match | null
@@ -11,6 +12,9 @@ interface Props {
 }
 
 export default function Home({ ongoing, history, onNew, onResume, onView }: Props) {
+  const install = useInstallPrompt()
+  const showInstallCard = !install.hidden && (install.canInstall || install.showIosHint)
+
   return (
     <div className="screen home">
       <header className="home-header">
@@ -50,6 +54,30 @@ export default function Home({ ongoing, history, onNew, onResume, onView }: Prop
                 Resume <Icon.Chevron />
               </span>
             </button>
+          )}
+
+          {showInstallCard && (
+            <div className="install-card">
+              <div className="install-icon">
+                <Icon.Install />
+              </div>
+              <div className="install-body">
+                <div className="install-title">Install Rally</div>
+                <div className="install-hint">
+                  {install.canInstall
+                    ? 'Add it to your home screen for one-tap access on court.'
+                    : 'Tap the Share icon, then “Add to Home Screen”.'}
+                </div>
+              </div>
+              {install.canInstall && (
+                <Button onClick={install.install} className="install-btn">
+                  Install
+                </Button>
+              )}
+              <button className="install-dismiss" onClick={install.dismiss} aria-label="Dismiss">
+                <Icon.Close />
+              </button>
+            </div>
           )}
         </section>
 

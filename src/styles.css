@@ -452,6 +452,61 @@ ul {
   color: var(--a);
   flex: none;
 }
+.install-card {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.install-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--a-soft);
+  color: var(--a);
+}
+.install-body {
+  flex: 1;
+  min-width: 0;
+}
+.install-title {
+  font-weight: 800;
+  font-size: 14px;
+}
+.install-hint {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 12px;
+  margin-top: 2px;
+}
+.install-btn {
+  flex: none;
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.install-dismiss {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--muted);
+  background: transparent;
+}
+.install-dismiss:active {
+  background: var(--surface-2);
+}
 .empty {
   color: var(--muted);
   font-weight: 600;

@@ -14,6 +14,18 @@ The video is rendered entirely in the browser: every frame is drawn on a canvas 
 
 Matches are saved in the browser (`localStorage`), so a refresh resumes the match in progress and the home screen lists recent results.
 
+## Install as an app
+
+Rally is a PWA (installable, works offline once loaded):
+
+- **Desktop (Chrome/Edge)** — click the install icon in the address bar, or use the "Install Rally" card on the Home screen.
+- **Android** — the Home screen shows an "Install Rally" card backed by the browser's native install prompt.
+- **iPhone/iPad (Safari)** — tap the Share icon, then "Add to Home Screen" (Safari never exposes an automatic install prompt, so the Home screen shows this instruction instead of a button).
+
+Once installed it opens full-screen with no browser chrome, and a service worker (via `vite-plugin-pwa`) precaches the app shell so it keeps working with no signal, which matters courtside. New deploys are picked up automatically the next time the app is opened.
+
+Icons live in `public/icons/` and are generated from `public/icon.svg` by `npm run icons` (uses `sharp`); the script also cuts a maskable variant with a full-bleed background for Android's adaptive icon shapes. Re-run it after changing `icon.svg` and commit the resulting PNGs.
+
 ## Layout
 
 The app is designed for phones in portrait and landscape. On a desktop browser it renders inside a phone-sized landscape frame.
