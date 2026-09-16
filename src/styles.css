@@ -577,9 +577,17 @@ ul {
   min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+.form-scroll {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 4px calc(var(--sar) + 16px) calc(var(--sab) + 16px) calc(var(--sal) + 16px);
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
   gap: 14px;
+  padding: 4px calc(var(--sar) + 16px) 16px calc(var(--sal) + 16px);
 }
 .team-cards {
   display: grid;
@@ -604,11 +612,8 @@ ul {
   background: linear-gradient(180deg, var(--b-soft), transparent 40%), var(--surface);
 }
 .team-legend {
-  float: left;
-  width: 100%;
   display: flex;
   align-items: center;
-  padding: 0;
   margin-bottom: 2px;
   font-size: 12px;
   font-weight: 800;
@@ -691,16 +696,15 @@ ul {
   color: var(--text);
 }
 .form-footer {
-  position: sticky;
-  bottom: 0;
-  margin-top: auto;
-  padding-top: 10px;
+  flex: none;
   display: grid;
-  background: linear-gradient(to bottom, transparent, var(--bg) 35%);
+  padding: 12px calc(var(--sar) + 16px) calc(var(--sab) + 16px) calc(var(--sal) + 16px);
+  background: var(--bg);
+  border-top: 1px solid var(--line);
 }
 
 @container app (orientation: landscape) {
-  .form-body {
+  .form-scroll {
     padding-top: 0;
     gap: 10px;
   }
@@ -721,6 +725,7 @@ ul {
   }
   .form-footer {
     padding-top: 8px;
+    padding-bottom: calc(var(--sab) + 8px);
   }
 }
 
