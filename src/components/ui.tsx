@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
@@ -10,11 +10,60 @@ export function Button({
   return <button className={`btn btn-${variant} ${className}`} {...rest} />
 }
 
-export function Sheet({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
+export function Sheet({
+  open,
+  onClose,
+  children,
+}: {
+  open: boolean
+  onClose: () => void
+  children: ReactNode
+}) {
+  const dialog = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const previous = document.activeElement as HTMLElement | null
+    const first = dialog.current?.querySelector<HTMLElement>(
+      'textarea, input, select, button:not(:disabled)',
+    )
+    first?.focus()
+    return () => {
+      if (previous?.isConnected) previous.focus()
+    }
+  }, [open])
   if (!open) return null
   return (
     <div className="sheet-backdrop" onClick={onClose} role="presentation">
-      <div className="sheet" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="sheet"
+        ref={dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Session or match options"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault()
+            onClose()
+            return
+          }
+          if (e.key !== 'Tab') return
+          const controls = [
+            ...e.currentTarget.querySelectorAll<HTMLElement>(
+              'button:not(:disabled), input:not(:disabled), textarea, select:not(:disabled), [tabindex="0"]',
+            ),
+          ]
+          const first = controls[0],
+            last = controls[controls.length - 1]
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault()
+            last?.focus()
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault()
+            first?.focus()
+          }
+        }}
+      >
         {children}
       </div>
     </div>
