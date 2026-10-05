@@ -1,6 +1,6 @@
 import { BufferTarget, CanvasSource, Mp4OutputFormat, Output, Quality, canEncodeVideo } from 'mediabunny'
 import type { Match, TeamIndex } from './types'
-import { durationMs, formatDate, formatDuration, teamLabel, winner } from './scoring'
+import { durationMs, formatDate, formatDuration, resultKey, teamLabel, winner } from './scoring'
 
 const W = 1080
 const H = 1920
@@ -449,7 +449,8 @@ const VIDEO_CACHE_LIMIT = 4
  * re-mounted screen (React StrictMode, navigating back to a result) never starts a second encoder.
  */
 export function getStoryVideo(m: Match, onProgress?: (p: number) => void): Promise<Blob> {
-  let job = videoJobs.get(m.id)
+  const key = resultKey(m)
+  let job = videoJobs.get(key)
   if (!job) {
     const listeners = new Set<(p: number) => void>()
     const created: VideoJob = { promise: Promise.resolve(new Blob()), progress: 0, listeners }
@@ -457,11 +458,11 @@ export function getStoryVideo(m: Match, onProgress?: (p: number) => void): Promi
       created.progress = p
       listeners.forEach((l) => l(p))
     })
-    created.promise.catch(() => videoJobs.delete(m.id))
-    videoJobs.set(m.id, created)
+    created.promise.catch(() => videoJobs.delete(key))
+    videoJobs.set(key, created)
     while (videoJobs.size > VIDEO_CACHE_LIMIT) {
       const oldest = videoJobs.keys().next().value
-      if (oldest === undefined || oldest === m.id) break
+      if (oldest === undefined || oldest === key) break
       videoJobs.delete(oldest)
     }
     job = created

@@ -17,11 +17,23 @@ interface Props {
   match: Match
   onNew: () => void
   onHome: () => void
+  sessionMode?: boolean
+  onUndo?: () => void
+  onEdit?: () => void
+  canStartNext?: boolean
 }
 
 type VideoState = 'checking' | 'rendering' | 'ready' | 'unavailable'
 
-export default function Result({ match, onNew, onHome }: Props) {
+export default function Result({
+  match,
+  onNew,
+  onHome,
+  sessionMode = false,
+  onUndo,
+  onEdit,
+  canStartNext = true,
+}: Props) {
   const [blob, setBlob] = useState<Blob | null>(null)
   const [url, setUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -83,7 +95,8 @@ export default function Result({ match, onNew, onHome }: Props) {
   const nativeShare = canShareFiles()
 
   // What the primary button shares: the video when it's ready, the image when video isn't possible.
-  const primaryBlob = videoState === 'ready' ? videoBlob : videoState === 'unavailable' ? blob : null
+  const primaryBlob =
+    videoState === 'ready' ? videoBlob : videoState === 'unavailable' ? blob : null
   const rendering = videoState === 'checking' || videoState === 'rendering'
 
   const shareBlob = async (b: Blob | null) => {
@@ -105,10 +118,45 @@ export default function Result({ match, onNew, onHome }: Props) {
         ? 'Share to Instagram Story'
         : 'Save story image'
 
+  const storyPreview = (
+    <div className="story-preview">
+      {videoUrl ? (
+        <video
+          src={videoUrl}
+          poster={url ?? undefined}
+          autoPlay
+          muted
+          loop
+          playsInline
+          aria-label="Match result story video"
+        />
+      ) : url ? (
+        <img src={url} alt="Match result story" />
+      ) : (
+        <div className="story-skeleton">{error ?? 'Building image…'}</div>
+      )}
+      {videoState === 'rendering' && (
+        <div
+          className="story-progress"
+          role="progressbar"
+          aria-valuenow={Math.round(videoProgress * 100)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <i style={{ width: `${videoProgress * 100}%` }} />
+        </div>
+      )}
+    </div>
+  )
+
   return (
     <div className="screen result">
       <header className="topbar">
-        <button className="icon-btn" onClick={onHome} aria-label="Home">
+        <button
+          className="icon-btn"
+          onClick={onHome}
+          aria-label={sessionMode ? 'Session dashboard' : 'Home'}
+        >
           <Icon.Back />
         </button>
         <div className="topbar-title">Match result</div>
@@ -116,26 +164,17 @@ export default function Result({ match, onNew, onHome }: Props) {
       </header>
 
       <div className="result-body">
-        <div className="story-preview">
-          {videoUrl ? (
-            <video src={videoUrl} poster={url ?? undefined} autoPlay muted loop playsInline aria-label="Match result story video" />
-          ) : url ? (
-            <img src={url} alt="Match result story" />
-          ) : (
-            <div className="story-skeleton">{error ?? 'Building image…'}</div>
-          )}
-          {videoState === 'rendering' && (
-            <div className="story-progress" role="progressbar" aria-valuenow={Math.round(videoProgress * 100)} aria-valuemin={0} aria-valuemax={100}>
-              <i style={{ width: `${videoProgress * 100}%` }} />
-            </div>
-          )}
-        </div>
+        {!sessionMode && storyPreview}
 
         <div className="result-panel">
           <div className="result-summary">
             <div className="result-kicker">{win === null ? 'Draw' : 'Winner'}</div>
-            <div className={`result-winner ${win === 0 ? 'team-a-text' : win === 1 ? 'team-b-text' : ''}`}>
-              {win === null ? `${teamLabel(match.teams[0])} & ${teamLabel(match.teams[1])}` : teamLabel(match.teams[win])}
+            <div
+              className={`result-winner ${win === 0 ? 'team-a-text' : win === 1 ? 'team-b-text' : ''}`}
+            >
+              {win === null
+                ? `${teamLabel(match.teams[0])} & ${teamLabel(match.teams[1])}`
+                : teamLabel(match.teams[win])}
             </div>
             <div className="result-score">
               <span className={win === 0 ? 'team-a-text' : ''}>{match.games[0]}</span>
@@ -150,10 +189,35 @@ export default function Result({ match, onNew, onHome }: Props) {
               <span>{match.goldenPoint ? 'Golden point' : 'Advantage'}</span>
             </div>
           </div>
+          {sessionMode && (
+            <div className="session-result-actions">
+              <Button className="btn-lg" onClick={onNew} disabled={!canStartNext}>
+                <Icon.Plus /> Next match
+              </Button>
+              <Button variant="secondary" onClick={onHome}>
+                Session dashboard
+              </Button>
+              {onUndo && (
+                <Button variant="ghost" onClick={onUndo}>
+                  <Icon.Undo /> Undo last point
+                </Button>
+              )}
+              {onEdit && (
+                <Button variant="ghost" onClick={onEdit}>
+                  Correct result
+                </Button>
+              )}
+            </div>
+          )}
 
           <div className="result-actions">
-            <Button className={`btn-lg btn-ig ${rendering ? 'btn-progress' : ''}`} onClick={() => shareBlob(primaryBlob)} disabled={!primaryBlob}>
-              {rendering ? <span className="spinner" aria-hidden="true" /> : <Icon.Instagram />} {primaryLabel}
+            <Button
+              className={`btn-lg btn-ig ${rendering ? 'btn-progress' : ''}`}
+              onClick={() => shareBlob(primaryBlob)}
+              disabled={!primaryBlob}
+            >
+              {rendering ? <span className="spinner" aria-hidden="true" /> : <Icon.Instagram />}{' '}
+              {primaryLabel}
             </Button>
             {videoState !== 'unavailable' && (
               <Button variant="secondary" onClick={() => shareBlob(blob)} disabled={!blob}>
@@ -165,20 +229,28 @@ export default function Result({ match, onNew, onHome }: Props) {
                 variant="secondary"
                 onClick={() => {
                   const b = videoState === 'ready' ? videoBlob : blob
-                  if (b) downloadBlob(b, storyFileName(match, b.type === 'video/mp4' ? 'mp4' : 'png'))
+                  if (b)
+                    downloadBlob(b, storyFileName(match, b.type === 'video/mp4' ? 'mp4' : 'png'))
                 }}
                 disabled={videoState === 'ready' ? !videoBlob : !blob || rendering}
               >
                 <Icon.Download /> {videoState === 'ready' ? 'Save video' : 'Save image'}
               </Button>
             )}
-            <Button variant="ghost" onClick={onNew}>
-              <Icon.Plus /> New match
-            </Button>
+            {!sessionMode && (
+              <Button variant="ghost" onClick={onNew} disabled={!canStartNext}>
+                <Icon.Plus /> New match
+              </Button>
+            )}
             {note && <div className="note">{note}</div>}
-            {nativeShare && !note && <div className="note muted">Pick Instagram in the share sheet, then choose “Story”.</div>}
+            {nativeShare && !note && (
+              <div className="note muted">
+                Pick Instagram in the share sheet, then choose “Story”.
+              </div>
+            )}
           </div>
         </div>
+        {sessionMode && storyPreview}
       </div>
     </div>
   )

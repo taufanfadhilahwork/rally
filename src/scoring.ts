@@ -2,11 +2,44 @@ import type { Match, Snapshot, Team, TeamIndex } from './types'
 
 export const POINT_LABELS = ['0', '15', '30', '40', 'AD'] as const
 
-export function createMatch(teams: [Team, Team], goldenPoint: boolean): Match {
+export interface MatchOptions {
+  openingTeam?: TeamIndex
+  firstServers?: [number, number]
+  sessionId?: string
+  matchNumber?: number
+  gamesTarget?: number
+}
+
+export function createMatch(
+  teams: [Team, Team],
+  goldenPoint: boolean,
+  options: MatchOptions = {},
+): Match {
   const now = Date.now()
+  const opening = options.openingTeam ?? 0
+  const ordered: [Team, Team] = opening === 0 ? teams : [teams[1], teams[0]]
+  const first = options.firstServers ?? [0, 0]
+  const starters = opening === 0 ? first : [first[1], first[0]]
+  const servingOrder: NonNullable<Match['servingOrder']> = ordered.every(
+    (t) => t.players.length === 2,
+  )
+    ? [
+        { team: 0, player: starters[0] },
+        { team: 1, player: starters[1] },
+        { team: 0, player: 1 - starters[0] },
+        { team: 1, player: 1 - starters[1] },
+      ]
+    : [
+        { team: 0, player: 0 },
+        { team: 1, player: 0 },
+      ]
   return {
     id: `${now.toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
-    teams,
+    teams: ordered,
+    servingOrder,
+    sessionId: options.sessionId,
+    matchNumber: options.matchNumber,
+    gamesTarget: options.gamesTarget,
     goldenPoint,
     points: [0, 0],
     games: [0, 0],
@@ -50,6 +83,7 @@ export function hasGamePoint(m: Match, team: TeamIndex): boolean {
 }
 
 export function addPoint(m: Match, team: TeamIndex): { match: Match; gameWon: TeamIndex | null } {
+  if (m.finishedAt !== null || reachedTarget(m)) return { match: m, gameWon: null }
   const opp = other(team)
   const points: [number, number] = [m.points[0], m.points[1]]
   let gameWon: TeamIndex | null = null
@@ -73,6 +107,7 @@ export function addPoint(m: Match, team: TeamIndex): { match: Match; gameWon: Te
     next.games = games
     next.server = other(m.server)
     next.gameLog = [...m.gameLog, team]
+    if (reachedTarget(next)) next.finishedAt = Date.now()
   } else {
     next.points = points
   }
@@ -82,7 +117,7 @@ export function addPoint(m: Match, team: TeamIndex): { match: Match; gameWon: Te
 export function undo(m: Match): Match {
   const prev = m.history[m.history.length - 1]
   if (!prev) return m
-  return { ...m, ...snapshot(prev), history: m.history.slice(0, -1) }
+  return { ...m, ...snapshot(prev), finishedAt: null, history: m.history.slice(0, -1) }
 }
 
 export function finishMatch(m: Match): Match {
@@ -124,5 +159,32 @@ export function formatDuration(ms: number): string {
 }
 
 export function formatDate(ts: number): string {
-  return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  return new Date(ts).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+export function reachedTarget(m: Match): boolean {
+  return m.gamesTarget !== undefined && Math.max(...m.games) >= m.gamesTarget
+}
+
+export function servingPlayer(m: Match): string | null {
+  const order = m.servingOrder
+  if (!order?.length) return null
+  const current = order[m.gameLog.length % order.length]
+  return m.teams[current.team].players[current.player] ?? null
+}
+
+/** Include every effective result field so corrected results never reuse stale media. */
+export function resultKey(m: Match): string {
+  return JSON.stringify([
+    m.id,
+    m.teams,
+    m.games,
+    m.finishedAt,
+    m.goldenPoint,
+    m.revisions?.length ?? 0,
+  ])
 }

@@ -1,4 +1,4 @@
-import type { Match } from '../types'
+import type { Match, Session } from '../types'
 import { durationMs, formatDate, formatDuration, teamLabel, winner } from '../scoring'
 import { Button, Icon, Wordmark } from '../components/ui'
 import { useInstallPrompt } from '../pwa'
@@ -6,12 +6,24 @@ import { useInstallPrompt } from '../pwa'
 interface Props {
   ongoing: Match | null
   history: Match[]
+  sessions: Session[]
+  onCreateSession: () => void
+  onOpenSession: (session: Session) => void
   onNew: () => void
   onResume: () => void
   onView: (m: Match) => void
 }
 
-export default function Home({ ongoing, history, onNew, onResume, onView }: Props) {
+export default function Home({
+  ongoing,
+  history,
+  sessions,
+  onCreateSession,
+  onOpenSession,
+  onNew,
+  onResume,
+  onView,
+}: Props) {
   const install = useInstallPrompt()
   const showInstallCard = !install.hidden && (install.canInstall || install.showIosHint)
 
@@ -31,9 +43,13 @@ export default function Home({ ongoing, history, onNew, onResume, onView }: Prop
               <br />
               Share the win.
             </h1>
-            <p className="hero-sub">Points, games and match time — then a story-ready result card.</p>
-            <Button onClick={onNew} className="btn-lg">
-              <Icon.Plus /> New match
+            <p className="hero-sub">Bring your players. Rotate your partners. Keep every result.</p>
+            <Button onClick={onCreateSession} className="btn-lg">
+              <Icon.Plus />{' '}
+              {sessions.some((s) => s.endedAt === null) ? 'Open active session' : 'Create session'}
+            </Button>
+            <Button onClick={onNew} variant="secondary">
+              Quick match
             </Button>
           </div>
 
@@ -44,7 +60,8 @@ export default function Home({ ongoing, history, onNew, onResume, onView }: Prop
                   <span className="live-dot" /> Match in progress
                 </div>
                 <div className="ongoing-title">
-                  {teamLabel(ongoing.teams[0])} <span className="muted">vs</span> {teamLabel(ongoing.teams[1])}
+                  {teamLabel(ongoing.teams[0])} <span className="muted">vs</span>{' '}
+                  {teamLabel(ongoing.teams[1])}
                 </div>
                 <div className="ongoing-score">
                   {ongoing.games[0]} – {ongoing.games[1]} <span className="muted">games</span>
@@ -82,7 +99,34 @@ export default function Home({ ongoing, history, onNew, onResume, onView }: Prop
         </section>
 
         <section className="home-recent">
-          <h2 className="section-title">Recent matches</h2>
+          <h2 className="section-title">Sessions</h2>
+          {sessions.length === 0 ? (
+            <div className="empty">
+              Create a session for your group. Add any number of players and keep all match results
+              together.
+            </div>
+          ) : (
+            <ul className="saved-sessions">
+              {sessions.map((s) => (
+                <li key={s.id}>
+                  <button className="saved-session" onClick={() => onOpenSession(s)}>
+                    <div>
+                      <strong>{s.name}</strong>
+                      <span>
+                        {s.location || formatDate(s.createdAt)} · {s.players.length} players ·{' '}
+                        {s.matches.length} matches
+                      </span>
+                    </div>
+                    <span className="format-chip">
+                      {s.endedAt === null ? 'Active' : 'Finished'}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <h2 className="section-title">Quick match history</h2>
           {history.length === 0 ? (
             <div className="empty">No matches yet. Your finished matches will show up here.</div>
           ) : (
@@ -117,6 +161,12 @@ export default function Home({ ongoing, history, onNew, onResume, onView }: Prop
             </ul>
           )}
         </section>
+        <footer className="home-feedback">
+          Have any feedback? Kindly DM me on{' '}
+          <a href="https://www.instagram.com/taufanfadhilah" target="_blank" rel="noopener noreferrer">
+            Instagram
+          </a>.
+        </footer>
       </div>
     </div>
   )

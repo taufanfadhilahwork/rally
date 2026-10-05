@@ -15,7 +15,7 @@ export default defineConfig({
         start_url: '/',
         name: 'Rally — Tennis Scoreboard',
         short_name: 'Rally',
-        description: 'A mobile tennis scoreboard for judges. Track points and games, then share the result as an Instagram story.',
+        description: 'Host social tennis sessions, rotate players, track scores and keep every match result.',
         lang: 'en',
         categories: ['sports', 'utilities'],
         display: 'standalone',
