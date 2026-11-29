@@ -33,9 +33,7 @@ export default function SessionDashboard({
   onView,
   onEdit,
 }: Props) {
-  const [tab, setTab] = useState<'matches' | 'standings' | 'players'>(
-    session.endedAt ? 'standings' : 'matches',
-  )
+  const [tab, setTab] = useState<'matches' | 'standings' | 'players'>('standings')
   const [query, setQuery] = useState('')
   const [confirm, setConfirm] = useState(false)
   const rows = standings(session)
@@ -110,7 +108,7 @@ export default function SessionDashboard({
           )}
         </div>
         <div className="session-tabs segmented" role="tablist" aria-label="Session information">
-          {(['matches', 'standings', 'players'] as const).map((value) => (
+          {(['standings', 'matches', 'players'] as const).map((value) => (
             <button
               key={value}
               id={`tab-${value}`}
@@ -121,7 +119,7 @@ export default function SessionDashboard({
               className={tab === value ? 'on' : ''}
               onClick={() => setTab(value)}
               onKeyDown={(e) => {
-                const tabs = ['matches', 'standings', 'players'] as const
+                const tabs = ['standings', 'matches', 'players'] as const
                 const index = tabs.indexOf(value)
                 const next =
                   e.key === 'ArrowRight'

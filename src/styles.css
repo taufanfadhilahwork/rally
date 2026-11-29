@@ -1544,11 +1544,13 @@ ul {
 .session-tabs {
   display: flex;
   margin-bottom: 16px;
-  width: fit-content;
-  max-width: 100%;
+  width: 100%;
 }
 .session-tabs button {
   flex: 1;
+  min-width: 0;
+  padding-left: 6px;
+  padding-right: 6px;
 }
 .section-note {
   margin-bottom: 14px;
